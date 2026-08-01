@@ -1,4 +1,4 @@
-const sequelize = require('../config/database').sequelize;
+const { getSequelize } = require('../config/database');
 const Package = require('./Package');
 const Appointment = require('./Appointment');
 
@@ -18,7 +18,9 @@ Appointment.belongsTo(Package, {
 });
 
 module.exports = {
-  sequelize,
+  get sequelize() {
+    return getSequelize();
+  },
   Package,
   Appointment,
 };

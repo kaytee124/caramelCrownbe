@@ -31,15 +31,15 @@ let readyPromise = null;
 function ensureDbReady() {
   if (!readyPromise) {
     readyPromise = (async () => {
-      if (!process.env.DB_HOST || !process.env.DB_USER) {
-        throw new Error('Missing DB_HOST or DB_USER environment variables');
+      const database = require('./config/database');
+      const getSequelize = database.getSequelize || database.default?.getSequelize;
+      if (typeof getSequelize !== 'function') {
+        throw new Error(
+          `Database module invalid. Keys: ${Object.keys(database || {}).join(', ') || 'none'}`
+        );
       }
 
-      const { sequelize } = require('./config/database');
-      if (!sequelize || typeof sequelize.authenticate !== 'function') {
-        throw new Error('Sequelize failed to initialize');
-      }
-
+      const sequelize = getSequelize();
       require('./models');
       const { runMigrations } = require('./migrate');
 

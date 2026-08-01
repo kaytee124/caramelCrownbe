@@ -1,7 +1,7 @@
 const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database').sequelize;
+const { getSequelize } = require('../config/database');
 
-const Package = sequelize.define(
+const Package = getSequelize().define(
   'Package',
   {
     id: {

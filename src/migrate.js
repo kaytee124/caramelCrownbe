@@ -1,8 +1,5 @@
 const { Umzug, SequelizeStorage } = require('umzug');
-
-function getSequelize() {
-  return require('./config/database').sequelize;
-}
+const { getSequelize } = require('./config/database');
 
 function createMigrator() {
   const sequelize = getSequelize();
