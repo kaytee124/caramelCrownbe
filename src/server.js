@@ -1,14 +1,6 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const sequelize = require('./config/database');
-const { runMigrations } = require('./migrate');
-const packagesRouter = require('./routes/packages');
-const appointmentsRouter = require('./routes/appointments');
-const adminRouter = require('./routes/admin');
-
-// Ensure models/associations are registered
-require('./models');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -25,13 +17,13 @@ function healthPayload() {
   return { ok: true, service: 'caramel-crowns-api' };
 }
 
-// Health checks must not touch the database (Vercel probes / browser hits /)
+// No DB / Sequelize / Umzug here — safe for Vercel probes
 app.get('/', (_req, res) => {
-  res.json(healthPayload());
+  res.status(200).json(healthPayload());
 });
 
 app.get('/api/health', (_req, res) => {
-  res.json(healthPayload());
+  res.status(200).json(healthPayload());
 });
 
 let readyPromise = null;
@@ -42,6 +34,11 @@ function ensureDbReady() {
       if (!process.env.DB_HOST || !process.env.DB_USER) {
         throw new Error('Missing DB_HOST or DB_USER environment variables');
       }
+
+      const sequelize = require('./config/database');
+      require('./models');
+      const { runMigrations } = require('./migrate');
+
       await sequelize.authenticate();
       await runMigrations();
     })().catch((err) => {
@@ -52,10 +49,7 @@ function ensureDbReady() {
   return readyPromise;
 }
 
-app.use('/api', async (req, res, next) => {
-  if (req.path === '/health') {
-    return next();
-  }
+async function withDb(req, res, next) {
   try {
     await ensureDbReady();
     next();
@@ -63,11 +57,19 @@ app.use('/api', async (req, res, next) => {
     console.error('Database init failed:', err.message);
     res.status(503).json({ message: 'Database unavailable', error: err.message });
   }
+}
+
+app.use('/api/packages', withDb, (req, res, next) => {
+  require('./routes/packages')(req, res, next);
 });
 
-app.use('/api/packages', packagesRouter);
-app.use('/api/appointments', appointmentsRouter);
-app.use('/api/admin', adminRouter);
+app.use('/api/appointments', withDb, (req, res, next) => {
+  require('./routes/appointments')(req, res, next);
+});
+
+app.use('/api/admin', withDb, (req, res, next) => {
+  require('./routes/admin')(req, res, next);
+});
 
 module.exports = app;
 
