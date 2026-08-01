@@ -34,7 +34,13 @@ const packages = [
 async function seed() {
   try {
     await sequelize.authenticate();
-    await sequelize.sync({ force: true });
+
+    const count = await Package.count();
+    if (count > 0) {
+      console.log(`Packages already seeded (${count} rows). Skipping.`);
+      process.exit(0);
+    }
+
     await Package.bulkCreate(packages);
     console.log(`Seeded ${packages.length} packages successfully.`);
     process.exit(0);
