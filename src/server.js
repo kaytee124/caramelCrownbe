@@ -35,7 +35,11 @@ function ensureDbReady() {
         throw new Error('Missing DB_HOST or DB_USER environment variables');
       }
 
-      const sequelize = require('./config/database');
+      const { sequelize } = require('./config/database');
+      if (!sequelize || typeof sequelize.authenticate !== 'function') {
+        throw new Error('Sequelize failed to initialize');
+      }
+
       require('./models');
       const { runMigrations } = require('./migrate');
 

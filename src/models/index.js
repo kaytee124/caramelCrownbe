@@ -1,4 +1,4 @@
-const sequelize = require('../config/database');
+const sequelize = require('../config/database').sequelize;
 const Package = require('./Package');
 const Appointment = require('./Appointment');
 

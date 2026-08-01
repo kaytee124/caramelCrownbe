@@ -1,7 +1,11 @@
 const { Umzug, SequelizeStorage } = require('umzug');
-const sequelize = require('./config/database');
+
+function getSequelize() {
+  return require('./config/database').sequelize;
+}
 
 function createMigrator() {
+  const sequelize = getSequelize();
   return new Umzug({
     migrations: {
       glob: ['migrations/*.js', { cwd: __dirname }],
