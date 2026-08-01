@@ -21,11 +21,27 @@ app.use(
 );
 app.use(express.json());
 
+function healthPayload() {
+  return { ok: true, service: 'caramel-crowns-api' };
+}
+
+// Health checks must not touch the database (Vercel probes / browser hits /)
+app.get('/', (_req, res) => {
+  res.json(healthPayload());
+});
+
+app.get('/api/health', (_req, res) => {
+  res.json(healthPayload());
+});
+
 let readyPromise = null;
 
 function ensureDbReady() {
   if (!readyPromise) {
     readyPromise = (async () => {
+      if (!process.env.DB_HOST || !process.env.DB_USER) {
+        throw new Error('Missing DB_HOST or DB_USER environment variables');
+      }
       await sequelize.authenticate();
       await runMigrations();
     })().catch((err) => {
@@ -36,22 +52,17 @@ function ensureDbReady() {
   return readyPromise;
 }
 
-app.use(async (req, res, next) => {
+app.use('/api', async (req, res, next) => {
+  if (req.path === '/health') {
+    return next();
+  }
   try {
     await ensureDbReady();
     next();
   } catch (err) {
     console.error('Database init failed:', err.message);
-    res.status(500).json({ message: 'Database unavailable', error: err.message });
+    res.status(503).json({ message: 'Database unavailable', error: err.message });
   }
-});
-
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'caramel-crowns-api' });
-});
-
-app.get('/', (_req, res) => {
-  res.json({ ok: true, service: 'caramel-crowns-api' });
 });
 
 app.use('/api/packages', packagesRouter);
