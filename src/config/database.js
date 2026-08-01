@@ -1,6 +1,5 @@
 require('dotenv').config();
-// Ensure Vercel file tracing includes the Postgres driver
-require('pg');
+const pg = require('pg');
 const { Sequelize } = require('sequelize');
 
 let sequelizeInstance = null;
@@ -22,6 +21,7 @@ function getSequelize() {
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT) || 5432,
       dialect: 'postgres',
+      dialectModule: pg,
       logging: false,
       dialectOptions: {
         ssl: {
